@@ -18,8 +18,7 @@
 #include <string.h>
 #include <ctype.h>
 
-#define MAX_WIDTH  2048
-#define MAX_HEIGHT 2048
+
 
 /* Fixed-size buffers are used in this starter version.
    Part B requires replacing these with dynamic allocations. */
@@ -113,7 +112,6 @@ static int read_image(const char *filename, int *width, int *height, unsigned ch
         max_value = atoi(token);
 
         if (*width <= 0 || *height <= 0 ||
-            *width > MAX_WIDTH || *height > MAX_HEIGHT ||
             max_value <= 0 || max_value > 255) {
             fprintf(stderr, "Image dimensions or pixel range are not supported: %s\n",
                     filename);
