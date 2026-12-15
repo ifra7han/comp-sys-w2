@@ -18,12 +18,8 @@
 #include <string.h>
 #include <ctype.h>
 
-#define MAX_WIDTH  1028
-#define MAX_HEIGHT 1028
-
-
-#define INPUT_FILE  "input_images/a0.pgm"
-#define OUTPUT_FILE "output_images/a0.pgm"
+#define MAX_WIDTH  2048
+#define MAX_HEIGHT 2048
 
 /* Fixed-size buffers are used in this starter version.
    Part B requires replacing these with dynamic allocations. */
@@ -127,7 +123,7 @@ static int read_image(const char *filename, int *width, int *height, unsigned ch
 
         pixel_count = (*width) * (*height);
         *input_image = malloc((size_t)pixel_count * sizeof(unsigned char));
-        if (input_image == NULL)
+        if (*input_image == NULL)
         {
             fprintf(stderr, "Memory allocation failed for %s\n", filename);
             fclose (file);
@@ -140,7 +136,7 @@ static int read_image(const char *filename, int *width, int *height, unsigned ch
                 if (!read_pgm_token(file, token, sizeof(token))) {
                     fprintf(stderr, "Unexpected end of image data: %s\n", filename);
                     free (*input_image);
-                    *input_image == NULL;
+                    *input_image = NULL;
                     fclose(file);
                     return 0;
                 }
@@ -150,6 +146,8 @@ static int read_image(const char *filename, int *width, int *height, unsigned ch
             if (fread(*input_image, sizeof(unsigned char),
                       (size_t)pixel_count, file) != (size_t)pixel_count) {
                 fprintf(stderr, "Could not read all image data: %s\n", filename);
+                free (*input_image);
+                *input_image = NULL;
                 fclose(file);
                 return 0;
             }
@@ -160,7 +158,7 @@ static int read_image(const char *filename, int *width, int *height, unsigned ch
     return 1;
 }
 
-static int write_image(const char *filename, int width, int height)
+static int write_image(const char *filename, int width, int height, const unsigned char *output_image)
 {
     FILE *file = fopen(filename, "w");
 
@@ -185,7 +183,7 @@ static int write_image(const char *filename, int width, int height)
 
 /* Starter implementation: only process pixels with a complete 3 x 3
    neighbourhood. Students will update this function for Question 1A. */
-static void smooth_image(int width, int height)
+static void smooth_image(int width, int height, const unsigned char *input_image, unsigned char *output_image )
 {
     int row;
     int col;
@@ -213,23 +211,48 @@ static void smooth_image(int width, int height)
 
 int main(void)
 {
+   for (int img_num = 0; img_num < 24; img_num++)
+   {
+    int width; 
+    int height;
+
     unsigned char *input_image = NULL;
     unsigned char *output_image = NULL;
 
-    int width;
-    int height;
+    char input_filename[100];
+    char output_filename[100];
 
-    if (!read_image(INPUT_FILE, &width, &height)) {
+    snprintf(input_filename, sizeof(input_filename), "input_images/a%d.pgm", img_num);
+    snprintf(output_filename, sizeof(output_filename), "output_images/a%d.pgm", img_num);    
+
+    if (!read_image(input_filename, &width, &height,&input_image))
+    {
+        return EXIT_FAILURE;
+    }
+    size_t pixel_count = (size_t)width * (size_t)height;
+    output_image = malloc(pixel_count * sizeof(unsigned char));
+
+    if (output_image == NULL)
+    {
+        fprintf (stderr, "Memory allocation failed for %s\n", output_filename);
+        free(input_image);
+        return EXIT_FAILURE;
+    }
+    smooth_image(width, height, input_image, output_image);
+
+    if (!write_image(output_filename, height, width, output_image))
+    {
+        free(input_image);
+        free(output_image);
         return EXIT_FAILURE;
     }
 
-    smooth_image(width, height);
+    printf("Processed %s and wrote %s (%d x %d).\n", input_filename, output_filename, width, height);
 
-    if (!write_image(OUTPUT_FILE, width, height)) {
-        return EXIT_FAILURE;
-    }
-
-    printf("Processed %s and wrote %s (%d x %d).\n",
-           INPUT_FILE, OUTPUT_FILE, width, height);
-    return EXIT_SUCCESS;
+    free(input_image);
+    free(output_image);
+   }
+   return EXIT_SUCCESS;
+    
+   
 }
