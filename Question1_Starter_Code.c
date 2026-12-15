@@ -22,8 +22,8 @@
 #define MAX_HEIGHT 1028
 #define MAX_PIXELS (MAX_WIDTH * MAX_HEIGHT)
 
-#define INPUT_FILE  "input_images/image0.pgm"
-#define OUTPUT_FILE "output_images/image0.pgm"
+#define INPUT_FILE  "input_images/a0.pgm"
+#define OUTPUT_FILE "output_images/a0.pgm"
 
 /* Fixed-size buffers are used in this starter version.
    Part B requires replacing these with dynamic allocations. */
@@ -181,17 +181,19 @@ static void smooth_image(int width, int height)
     int row;
     int col;
 
-    memset(output_image, 0, (size_t)width * (size_t)height);
-
-    for (row = 1; row < height - 1; row++) {
-        for (col = 1; col < width - 1; col++) {
+    for (row = 0; row < height; row++) {
+        for (col = 0; col < width; col++) {
             int sum = 0;
 
             for (int row_offset = -1; row_offset <= 1; row_offset++) {
                 for (int col_offset = -1; col_offset <= 1; col_offset++) {
-                    int neighbour = (row + row_offset) * width
-                                  + (col + col_offset);
-                    sum += input_image[neighbour];
+                    int neighbour_row = row + row_offset;
+                    int neighbor_col = col + col_offset;
+                    if (neighbour_row >= 0 && neighbour_row < height && neighbor_col >= 0 && neighbor_col < width)
+                    {
+                        int neighbour = neighbour_row * width + neighbor_col;
+                        sum += input_image[neighbour];
+                    } 
                 }
             }
 
