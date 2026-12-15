@@ -20,15 +20,14 @@
 
 #define MAX_WIDTH  1028
 #define MAX_HEIGHT 1028
-#define MAX_PIXELS (MAX_WIDTH * MAX_HEIGHT)
+
 
 #define INPUT_FILE  "input_images/a0.pgm"
 #define OUTPUT_FILE "output_images/a0.pgm"
 
 /* Fixed-size buffers are used in this starter version.
    Part B requires replacing these with dynamic allocations. */
-static unsigned char input_image[MAX_PIXELS];
-static unsigned char output_image[MAX_PIXELS];
+
 
 static int read_pgm_token(FILE *file, char *token, size_t token_size)
 {
@@ -76,7 +75,7 @@ static int read_pgm_token(FILE *file, char *token, size_t token_size)
     return 1;
 }
 
-static int read_image(const char *filename, int *width, int *height)
+static int read_image(const char *filename, int *width, int *height, unsigned char **input_image)
 {
     FILE *file = fopen(filename, "rb");
     char token[64];
@@ -127,18 +126,28 @@ static int read_image(const char *filename, int *width, int *height)
         }
 
         pixel_count = (*width) * (*height);
+        *input_image = malloc((size_t)pixel_count * sizeof(unsigned char));
+        if (input_image == NULL)
+        {
+            fprintf(stderr, "Memory allocation failed for %s\n", filename);
+            fclose (file);
+            return 0;
+        }
+        
 
         if (is_ascii_pgm) {
             for (int i = 0; i < pixel_count; i++) {
                 if (!read_pgm_token(file, token, sizeof(token))) {
                     fprintf(stderr, "Unexpected end of image data: %s\n", filename);
+                    free (*input_image);
+                    *input_image == NULL;
                     fclose(file);
                     return 0;
                 }
-                input_image[i] = (unsigned char)atoi(token);
+                (*input_image)[i] = (unsigned char)atoi(token);
             }
         } else {
-            if (fread(input_image, sizeof(unsigned char),
+            if (fread(*input_image, sizeof(unsigned char),
                       (size_t)pixel_count, file) != (size_t)pixel_count) {
                 fprintf(stderr, "Could not read all image data: %s\n", filename);
                 fclose(file);
@@ -204,6 +213,9 @@ static void smooth_image(int width, int height)
 
 int main(void)
 {
+    unsigned char *input_image = NULL;
+    unsigned char *output_image = NULL;
+
     int width;
     int height;
 
