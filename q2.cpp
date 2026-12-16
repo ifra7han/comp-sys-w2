@@ -167,9 +167,27 @@ void q2_vec(const float *A, const float *B, float *C, int N)
 /* TODO Q2C: Accumulate products in SIMD registers, reduce, then process the tail. */
 float q3_vec(const float *A, const float *B, int N)
 {
-    float sum = 0.0f;
-    for (int i = 0; i < N; i++) {
-        sum = sum + A[i] * B[i]; // Temporary scalar implementation.
+    __m256 sum_vec = _mm256_setzero_ps();
+    int i = 0;
+
+    for (; i + 7 < N; i += 8) 
+    {
+        __m256 a = _mm256_loadu_ps(&A[i]);
+        __m256 b = _mm256_loadu_ps(&B[i]);
+
+        sum_vec = _mm256_fmadd_ps(a, b, sum_vec);
     }
-    return sum;
+
+    float temp[8];
+    _mm256_storeu_ps(temp, sum_vec);
+
+    float sum = 0.0f;
+    for (int j = 0; j < 8; j++) {
+        sum += temp[j];
+    }
+    for (; i < N; i++)
+    {
+        sum += A[i] * B[i];
+    }
+    return sum;  
 }
