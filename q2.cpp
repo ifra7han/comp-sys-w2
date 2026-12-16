@@ -126,8 +126,20 @@ float q3(const float *A, const float *B, int N)
 /* TODO Q2A: Replace the scalar loop with SIMD operations and a scalar tail. */
 void q1_vec(const float *A, const float *B, float *C, int N)
 {
-    for (int i = 0; i < N; i++) {
-        C[i] = A[i] * 2.0f + B[i]; // Temporary scalar implementation.
+    __m256 two = _mm256_set1_ps(2.0f); //'two' now contains 8 copies of 2.0f
+    int i = 0;
+    for (; i + 7 < N; i+= 8)
+    {
+        __m256 a = _mm256_loadu_ps(&A[i]);
+        __m256 b = _mm256_loadu_ps(&B[i]);
+
+        __m256 result = _mm256_fmadd_ps(a, two, b); //fused multiply add (performs result = (a*two)+b)
+
+        _mm256_storeu_ps(&C[i], result);
+    }
+    for (; i < N; i++)
+    {
+        C[i] = A[i]*2.0f + B[i];
     }
 }
 
