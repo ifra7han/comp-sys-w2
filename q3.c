@@ -11,6 +11,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <omp.h>
+#include <errno.h>
+#include <limits.h> 
 
 static void MMM(const float *A, const float *B, float *C, int N)
 {
@@ -36,12 +38,25 @@ int main(int argc, char *argv[])
         return EXIT_FAILURE;
     }
 
-    int N = atoi(argv[1]);                 /* Replace with checked parsing. */
-    int Num_Threads = atoi(argv[2]);       /* Replace with checked parsing. */
-    if (N <= 0 || Num_Threads <= 0) {
-        fprintf(stderr, "N and Num_Threads must be positive integers.\n");
-        return EXIT_FAILURE;
-    }
+	char *end_N;
+	char *end_Thrds;
+	
+	errno = 0;
+	long parsed_N = strtol(argv[1], &end_N, 10);
+	
+	if (errno == ERANGE || end_N == argv[1] || *end_N != '\0' || parsed_N <= 0 || parsed_N > INT_MAX) {
+			fprintf(stderr, "Invalid matrix size N. \n");
+			return EXIT_FAILURE;
+	}
+	errno = 0;
+	long parsed_Thrds = strtol(argv[2], &end_Thrds, 10);
+	
+	if (errno == ERANGE || end_Thrds == argv[2] ||  *end_Thrds != '\0' || parsed_Thrds > INT_MAX || parsed_Thrds <= 0){
+			fprintf(stderr, "Invalid number of threads. \n");
+			return EXIT_FAILURE;
+	}
+	int  N = (int) parsed_N;
+	int Num_Threads = (int)parsed_Thrds;
     omp_set_num_threads(Num_Threads);
 
     size_t elements = (size_t)N * (size_t)N;
@@ -66,19 +81,30 @@ int main(int argc, char *argv[])
     /* TODO Q3A/Q3B: Repeat MMM until total measured time is at least 3 s.
        Place omp_get_wtime() immediately before and after each MMM() call.
        Keep allocation, initialisation and printing outside the timed calls. */
-    int repetitions = 1;
+    int repetitions = 0;
     double total_seconds = 0.0;
-    for (int run = 0; run < repetitions; run++) {
-        double start = omp_get_wtime();
-        MMM(A, B, C, N);
-        double end = omp_get_wtime();
-        total_seconds += end - start;
-    }
+    do {
+	double start = omp_get_wtime();
+	
+	MMM(A, B, C, N);
+	
+	double end = omp_get_wtime();
+
+	total_seconds += end - start;
+	repetitions++;
+
+	
+ }while (total_seconds < 3.0);
 
     double average_seconds = total_seconds / repetitions;
     double flops_per_second = (2.0 * (double)N * N * N) / average_seconds;
-    printf("N=%d Threads=%d Repetitions=%d Average time=%.6f s FLOP/s=%.6e\n",
-           N, Num_Threads, repetitions, average_seconds, flops_per_second);
+
+    double checksum = 0.0;
+	for (size_t i = 0; i<elements; i++)
+	{
+	checksum += C[i];
+	}
+printf("%d,%d,%d,%.6f,%.6e,%.6f\n",N, Num_Threads, repetitions, average_seconds, flops_per_second, checksum);
 
     free(A);
     free(B);
