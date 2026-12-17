@@ -1,0 +1,6 @@
+N=128 1-threads=0.012797 s 4-thread=0.006317 s Speedup=2.03x
+N=256 1-threads=0.105967 s 4-thread=0.043888 s Speedup=2.41x
+N=512 1-threads=0.865684 s 4-thread=0.346449 s Speedup=2.50x
+N=1024 1-threads=7.320215 s 4-thread=2.685564 s Speedup=2.73x
+N=1536 1-threads=25.813060 s 4-thread=9.156522 s Speedup=2.82x
+N=2048 1-threads=68.571263 s 4-thread=26.194516 s Speedup=2.62x
